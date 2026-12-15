@@ -26,6 +26,37 @@ const String batteryServiceUuid = '180f';
 /// Battery Level, which a sensor answers a read on and may also notify.
 const String batteryLevelUuid = '2a19';
 
+const String _baseUuidTail = '-0000-1000-8000-00805f9b34fb';
+
+/// [uuid] in the 128-bit form most Bluetooth plugins want.
+///
+/// Everything in the Bluetooth registry, such as [heartRateServiceUuid], is a
+/// 16-bit number inside one fixed base uuid, so `180d` is
+/// `0000180d-0000-1000-8000-00805f9b34fb`. A uuid that is already 128 bits
+/// comes back as it is, in lower case.
+String fullBleUuid(String uuid) {
+  final lower = uuid.toLowerCase();
+  if (lower.length == 4) return '0000$lower$_baseUuidTail';
+  if (lower.length == 8) return '$lower$_baseUuidTail';
+  return lower;
+}
+
+/// [uuid] in its 16-bit form when it is one of the registry's, as the
+/// constants here are written; any other uuid comes back whole, in lower
+/// case.
+///
+/// The reverse of [fullBleUuid], for matching what a plugin reports against
+/// [heartRateServiceUuid] and the rest.
+String shortBleUuid(String uuid) {
+  final lower = uuid.toLowerCase();
+  if (lower.length == 36 &&
+      lower.startsWith('0000') &&
+      lower.endsWith(_baseUuidTail)) {
+    return lower.substring(4, 8);
+  }
+  return lower;
+}
+
 /// The wheel a speed sensor is assumed to be on, in millimetres: 700x25c,
 /// which is what most road and gravel bikes roll on.
 const int defaultWheelCircumferenceMm = 2105;

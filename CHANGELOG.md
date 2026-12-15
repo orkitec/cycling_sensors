@@ -1,3 +1,9 @@
+## 0.1.1
+
+- `fullBleUuid` and `shortBleUuid`: the 16-bit UUIDs the package exports to
+  and from the 128-bit form most Bluetooth plugins use.
+- README: why the package exists, and the plugin example with full UUIDs.
+
 ## 0.1.0
 
 - First release: Heart Rate Measurement (rate, sensor contact, energy

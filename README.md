@@ -26,18 +26,19 @@ update?.cadenceRpm; // 88
 
 Reading a sensor's packet is the easy part. A speed and cadence sensor does
 not send a speed or a cadence, it sends counters, and the figure comes from
-the difference between two packets. That is where it goes wrong:
-a counter that wraps shows a spike, a crank that stops keeps its last
-cadence on screen through a whole descent, and the first pedal stroke
-after a coast jumps to nonsense because the sensor's clock wrapped while the
-rider freewheeled. This package does that arithmetic, tested packet by packet in
+the difference between two packets. That is where it goes wrong: a counter
+that wraps shows a spike, a crank that stops keeps its last cadence on
+screen through a whole descent, and the first pedal stroke after a coast
+jumps to nonsense because the sensor's clock wrapped while the rider
+freewheeled. This package does that arithmetic, tested packet by packet in
 the layout the Bluetooth specification gives, so an app does not have to
 learn it the hard way.
 
 It was written for [Velorki](https://velorki.com), the open-source bike
-route planner and ride recorder, where it reads riders' Bluetooth sensors, and was split out so other apps can use the
-same code. It deliberately leaves the radio alone: Bluetooth plugins come
-and go, and the sensor packets don't change.
+route planner and ride recorder, where it reads riders' Bluetooth sensors,
+and was split out so other apps can use the same code. It deliberately
+leaves the radio alone: Bluetooth plugins come and go, and the sensor
+packets don't change.
 
 ## What it reads
 
@@ -50,6 +51,8 @@ and go, and the sensor packets don't change.
 
 The UUIDs are exported in their 16-bit form (`heartRateServiceUuid`,
 `cscMeasurementUuid`, …) to filter a scan or pick a characteristic.
+`fullBleUuid` turns one into the 128-bit form most plugins want, and
+`shortBleUuid` turns what a plugin reports back into the 16-bit one.
 
 It reads the standard Bluetooth SIG profiles, which most current straps,
 speed and cadence sensors and power meters speak. A sensor whose packets it
@@ -82,10 +85,10 @@ With `universal_ble`, for example:
 
 ```dart
 final tracker = CyclingPowerTracker();
-await UniversalBle.subscribeNotifications(
-    deviceId, cyclingPowerServiceUuid, cyclingPowerMeasurementUuid);
-UniversalBle.characteristicValueStream(deviceId, cyclingPowerMeasurementUuid)
-    .listen((bytes) {
+final service = fullBleUuid(cyclingPowerServiceUuid);
+final measurement = fullBleUuid(cyclingPowerMeasurementUuid);
+await UniversalBle.subscribeNotifications(deviceId, service, measurement);
+UniversalBle.characteristicValueStream(deviceId, measurement).listen((bytes) {
   final update = tracker.add(bytes, at: DateTime.now());
   if (update != null) print('${update.powerW} W');
 });
@@ -94,8 +97,7 @@ UniversalBle.characteristicValueStream(deviceId, cyclingPowerMeasurementUuid)
 Battery Level has to be read (notifying it is optional for a sensor), so
 read it on connecting and now and then after that.
 
-Most plugins want 128-bit UUIDs: the 16-bit ones expand to
-`0000xxxx-0000-1000-8000-00805f9b34fb`.
+Plugins that want 128-bit UUIDs get them from `fullBleUuid`.
 
 ## Not covered
 

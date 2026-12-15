@@ -38,6 +38,52 @@ int _ticks(double seconds) => (seconds * 1024).round();
 void main() {
   final at = DateTime.utc(2026, 9, 18, 9);
 
+  group('uuids', () {
+    test('a 16-bit uuid expands into the Bluetooth base uuid', () {
+      expect(
+        fullBleUuid(heartRateServiceUuid),
+        '0000180d-0000-1000-8000-00805f9b34fb',
+      );
+      expect(fullBleUuid('2A37'), '00002a37-0000-1000-8000-00805f9b34fb');
+    });
+
+    test('a 32-bit uuid expands into the base uuid as well', () {
+      expect(fullBleUuid('0000180D'), '0000180d-0000-1000-8000-00805f9b34fb');
+    });
+
+    test('a 128-bit uuid is kept, in lower case', () {
+      const vendor = '6E400001-B5A3-F393-E0A9-E50E24DCCA9E';
+      expect(fullBleUuid(vendor), vendor.toLowerCase());
+    });
+
+    test('a registry uuid shortens back to its 16-bit number', () {
+      for (final uuid in <String>[
+        heartRateServiceUuid,
+        heartRateMeasurementUuid,
+        cyclingSpeedCadenceServiceUuid,
+        cscMeasurementUuid,
+        cyclingPowerServiceUuid,
+        cyclingPowerMeasurementUuid,
+        batteryServiceUuid,
+        batteryLevelUuid,
+      ]) {
+        expect(shortBleUuid(fullBleUuid(uuid)), uuid);
+      }
+      expect(shortBleUuid('0000180D-0000-1000-8000-00805F9B34FB'), '180d');
+    });
+
+    test('a uuid outside the base is kept whole', () {
+      const vendor = '6e400001-b5a3-f393-e0a9-e50e24dcca9e';
+      expect(shortBleUuid(vendor), vendor);
+      // Inside the base tail but not a 16-bit number.
+      expect(
+        shortBleUuid('1234180d-0000-1000-8000-00805f9b34fb'),
+        '1234180d-0000-1000-8000-00805f9b34fb',
+      );
+      expect(shortBleUuid('not a uuid'), 'not a uuid');
+    });
+  });
+
   group('heart rate measurement', () {
     int? bpm(List<int> data) => parseHeartRateMeasurement(data)?.bpm;
 
