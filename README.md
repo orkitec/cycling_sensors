@@ -30,12 +30,12 @@ the difference between two packets. That is where it goes wrong:
 a counter that wraps shows a spike, a crank that stops keeps its last
 cadence on screen through a whole descent, and the first pedal stroke
 after a coast jumps to nonsense because the sensor's clock wrapped while the
-rider freewheeled. This package does that arithmetic, with tests built from
-real packets, so an app does not have to learn it the hard way.
+rider freewheeled. This package does that arithmetic, tested packet by packet in
+the layout the Bluetooth specification gives, so an app does not have to
+learn it the hard way.
 
 It was written for [Velorki](https://velorki.com), the open-source bike
-route planner and ride recorder, where it reads riders' straps, sensors and
-power meters on every ride, and was split out so other apps can use the
+route planner and ride recorder, where it reads riders' Bluetooth sensors, and was split out so other apps can use the
 same code. It deliberately leaves the radio alone: Bluetooth plugins come
 and go, and the sensor packets don't change.
 
