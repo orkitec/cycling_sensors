@@ -1,13 +1,16 @@
 name: cycling_sensors
 description: >-
-  What a bike's Bluetooth sensors send, turned into heart rate, speed,
-  cadence and power. Pure Dart, no Flutter dependency, no radio.
+  Bluetooth LE cycling sensors in pure Dart: heart rate (with RR intervals),
+  speed and cadence, power and battery level, parsed from the bytes any BLE
+  plugin hands you.
 version: 0.1.0
-publish_to: none
-resolution: workspace
+homepage: https://velorki.com
+repository: https://github.com/orkitec/cycling_sensors
+issue_tracker: https://github.com/orkitec/cycling_sensors/issues
+topics: [bluetooth, ble, cycling, heart-rate, power-meter]
 
 environment:
-  sdk: ^3.14.3
+  sdk: ^3.8.0
 
 dependencies:
   meta: ^1.16.0

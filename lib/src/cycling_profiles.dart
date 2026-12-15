@@ -36,8 +36,8 @@ const int defaultWheelCircumferenceMm = 2105;
 /// A CSC sensor keeps notifying once a second with the event time it last saw,
 /// so a stopped wheel is silence inside a stream of packets rather than
 /// silence on the air. Three seconds is longer than the slowest wheel takes
-/// for one turn and short enough that the tile does not hold a speed the rider
-/// no longer has.
+/// for one turn and short enough that a display does not hold a speed the
+/// rider no longer has.
 const Duration wheelStaleAfter = Duration(seconds: 3);
 
 /// How long a crank may report no new revolution before it counts as coasting.
@@ -53,9 +53,9 @@ const Duration crankStaleAfter = Duration(seconds: 5);
 /// unchanged counters coming.
 ///
 /// The first zero is reported as soon as [crankStaleAfter] has passed; the
-/// repeats only keep that zero inside the ten second sensor freshness window.
-/// Reporting at packet rate would churn the hub without telling it anything
-/// new.
+/// repeats keep that zero current for a consumer that treats a reading older
+/// than a few seconds as gone. Reporting at packet rate would only repeat
+/// the same news.
 const Duration coastingCadenceRepeatAfter = Duration(seconds: 4);
 
 /// How long the crank may stand still before its next event time can no
@@ -384,8 +384,8 @@ class CscUpdate {
 /// the sensor is still speaking — it is saying the crank has not turned — so
 /// after [crankStaleAfter] that becomes zero. The zero is then repeated every
 /// [coastingCadenceRepeatAfter], rather than at packet rate, which keeps it
-/// fresh through a long descent without churning the hub: freewheeling is
-/// itself a cadence, and the ride average needs it.
+/// fresh through a long descent without flooding the caller: freewheeling is
+/// itself a cadence, and an average cadence needs it.
 ///
 /// The first turn after a coast is only a baseline. Its event time carries
 /// the whole coast in it, and once the coast is long enough for the sensor's

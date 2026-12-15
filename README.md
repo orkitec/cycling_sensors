@@ -1,49 +1,93 @@
 # cycling_sensors
 
-What a bike's Bluetooth sensors send, turned into the figures a ride shows:
-heart rate, speed and cadence, power, and the sensors' battery level.
+[![pub package](https://img.shields.io/pub/v/cycling_sensors.svg)](https://pub.dev/packages/cycling_sensors)
+[![License: BSD-3-Clause](https://img.shields.io/badge/license-BSD--3--Clause-blue.svg)](LICENSE)
 
-Pure Dart, no Flutter dependency, and no radio: a caller hands in the bytes of
-a notification, from whichever Bluetooth plugin it uses, and gets values back.
+Bluetooth LE cycling sensors in pure Dart: heart rate straps, speed and
+cadence sensors, power meters and their battery level, turned from the bytes
+of a notification into the figures a ride shows.
 
-## Public API
+It parses, it does not connect. Use it with whichever Bluetooth plugin you
+already have (`flutter_blue_plus`, `universal_ble`, `flutter_reactive_ble`,
+…): hand in a notification's bytes, get values back. No Flutter dependency,
+no platform code, so it also runs on a server or in a test.
 
 ```dart
-// Service and characteristic UUIDs, in their 16-bit form.
-const heartRateServiceUuid, heartRateMeasurementUuid;
-const cyclingSpeedCadenceServiceUuid, cscMeasurementUuid;
-const cyclingPowerServiceUuid, cyclingPowerMeasurementUuid;
-const batteryServiceUuid, batteryLevelUuid;
+final heart = parseHeartRateMeasurement(bytes);  // 72 bpm, RR intervals …
+final level = parseBatteryLevel(bytes);          // 55 (%)
 
-// One packet, as the sensor sent it.
-HeartRateMeasurement? parseHeartRateMeasurement(List<int> data);
-  // bpm, contact (SensorContact), energyExpendedKj, rrIntervals (1/1024 s)
-int? parseBatteryLevel(List<int> data); // percent; null above 100
-CscMeasurement? parseCscMeasurement(List<int> data);
-CyclingPowerMeasurement? parseCyclingPowerMeasurement(List<int> data);
-
-// One per connected sensor: packets in, figures out.
-class CscTracker {
-  CscUpdate? add(List<int> data,
-      {required DateTime at, required double wheelCircumferenceM});
-}
-class CyclingPowerTracker {
-  CyclingPowerUpdate? add(List<int> data, {required DateTime at});
-}
+final csc = CscTracker();                        // one per sensor
+final update = csc.add(bytes, at: DateTime.now(), wheelCircumferenceM: 2.105);
+update?.speedMps;   // 8.4
+update?.cadenceRpm; // 88
 ```
 
-## What the trackers take care of
+## What it reads
 
-A speed or cadence sensor counts revolutions; the figure is the difference
-between two packets.
+| Service | Characteristic | Gives you |
+|---|---|---|
+| Heart Rate `180D` | Heart Rate Measurement `2A37` | `bpm`, skin `contact`, `energyExpendedKj`, `rrIntervals` (1/1024 s) |
+| Cycling Speed and Cadence `1816` | CSC Measurement `2A5B` | speed and cadence, through `CscTracker` |
+| Cycling Power `1818` | Cycling Power Measurement `2A63` | power, and cadence from the crank counters, through `CyclingPowerTracker` |
+| Battery `180F` | Battery Level `2A19` | percent |
 
-- The counters and the sensor's 1/1024 s event clock wrap, and are differenced
-  in their own width.
-- A wheel that stands still is reported as zero once.
-- A crank that is not turning is reported as zero after five seconds and the
-  zero is repeated every four, so that coasting counts in an average.
-- The first turn after a coast is only a new baseline: its event time carries
-  the whole coast, and after 60 s the event clock may have wrapped.
+The UUIDs are exported in their 16-bit form (`heartRateServiceUuid`,
+`cscMeasurementUuid`, …) to filter a scan or pick a characteristic.
+
+It reads the standard Bluetooth SIG profiles, which most current straps,
+speed and cadence sensors and power meters speak. A sensor whose packets it
+gets wrong is a bug: please open an issue with the bytes it sent.
+
+## Why trackers
+
+Speed and cadence sensors do not send a speed or a cadence. They send
+cumulative revolution counters and the time of the last revolution, on a
+1/1024 s clock that wraps every 64 seconds; the figure is the difference
+between two packets. Getting that right is most of the work, and the
+trackers do it:
+
+- Counters and the event clock wrap, and are differenced in their own width.
+- A wheel that stands still is reported as zero once, after three seconds
+  without a new revolution.
+- A crank that stops turning is reported as zero after five seconds, and the
+  zero is repeated every four while the sensor keeps sending, so coasting
+  counts in an average cadence.
+- The first turn after a coast is only a new baseline: its event time spans
+  the whole coast, and after 60 s the clock may have wrapped.
 - A power meter that sends crank counters gives a cadence too.
 
-Not read: a power meter's pedal balance, torque and wheel data.
+Keep one tracker per connected sensor, feed it every packet in order, and
+make a new one after a disconnect: counters across a gap in the link
+measure nothing.
+
+## With a Bluetooth plugin
+
+Subscribe to the measurement characteristic and pass each notification on.
+With `universal_ble`, for example:
+
+```dart
+final tracker = CyclingPowerTracker();
+await UniversalBle.subscribeNotifications(
+    deviceId, cyclingPowerServiceUuid, cyclingPowerMeasurementUuid);
+UniversalBle.characteristicValueStream(deviceId, cyclingPowerMeasurementUuid)
+    .listen((bytes) {
+  final update = tracker.add(bytes, at: DateTime.now());
+  if (update != null) print('${update.powerW} W');
+});
+```
+
+Battery Level has to be read (notifying it is optional for a sensor), so
+read it on connecting and now and then after that.
+
+Most plugins want 128-bit UUIDs: the 16-bit ones expand to
+`0000xxxx-0000-1000-8000-00805f9b34fb`.
+
+## Not covered
+
+Smart trainers (FTMS), running pods, radars, lights and medical devices, and
+ANT+. From a power meter: pedal balance, torque, and wheel data.
+
+## Licence
+
+BSD-3-Clause. Made for [Velorki](https://velorki.com), the open-source bike
+route planner, where it reads riders' sensors.

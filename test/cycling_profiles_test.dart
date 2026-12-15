@@ -83,8 +83,13 @@ void main() {
 
     test('leaves an odd trailing byte out of the RR intervals', () {
       expect(
-        parseHeartRateMeasurement(<int>[0x10, 60, 0x00, 0x04, 0x07])!
-            .rrIntervals,
+        parseHeartRateMeasurement(<int>[
+          0x10,
+          60,
+          0x00,
+          0x04,
+          0x07,
+        ])!.rrIntervals,
         <int>[1024],
       );
     });
