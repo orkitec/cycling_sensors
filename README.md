@@ -22,6 +22,23 @@ update?.speedMps;   // 8.4
 update?.cadenceRpm; // 88
 ```
 
+## Why this package
+
+Reading a sensor's packet is the easy part. A speed and cadence sensor does
+not send a speed or a cadence, it sends counters, and the figure comes from
+the difference between two packets. That is where it goes wrong:
+a counter that wraps shows a spike, a crank that stops keeps its last
+cadence on screen through a whole descent, and the first pedal stroke
+after a coast jumps to nonsense because the sensor's clock wrapped while the
+rider freewheeled. This package does that arithmetic, with tests built from
+real packets, so an app does not have to learn it the hard way.
+
+It was written for [Velorki](https://velorki.com), the open-source bike
+route planner and ride recorder, where it reads riders' straps, sensors and
+power meters on every ride, and was split out so other apps can use the
+same code. It deliberately leaves the radio alone: Bluetooth plugins come
+and go, and the sensor packets don't change.
+
 ## What it reads
 
 | Service | Characteristic | Gives you |
@@ -38,13 +55,11 @@ It reads the standard Bluetooth SIG profiles, which most current straps,
 speed and cadence sensors and power meters speak. A sensor whose packets it
 gets wrong is a bug: please open an issue with the bytes it sent.
 
-## Why trackers
+## What the trackers handle
 
-Speed and cadence sensors do not send a speed or a cadence. They send
-cumulative revolution counters and the time of the last revolution, on a
-1/1024 s clock that wraps every 64 seconds; the figure is the difference
-between two packets. Getting that right is most of the work, and the
-trackers do it:
+A speed and cadence sensor sends cumulative revolution counters and the
+time of the last revolution, on a 1/1024 s clock that wraps every 64
+seconds. The trackers turn those into figures:
 
 - Counters and the event clock wrap, and are differenced in their own width.
 - A wheel that stands still is reported as zero once, after three seconds
@@ -89,5 +104,4 @@ ANT+. From a power meter: pedal balance, torque, and wheel data.
 
 ## Licence
 
-BSD-3-Clause. Made for [Velorki](https://velorki.com), the open-source bike
-route planner, where it reads riders' sensors.
+BSD-3-Clause.
