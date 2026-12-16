@@ -40,6 +40,10 @@ and was split out so other apps can use the same code. It deliberately
 leaves the radio alone: Bluetooth plugins come and go, and the sensor
 packets don't change.
 
+The blog post [Heart rate, cadence and power from BLE sensors in
+Flutter](https://velorki.com/blog/flutter-bluetooth-cycling-sensors) walks
+through the cases this handles, with a `flutter_blue_plus` example.
+
 ## What it reads
 
 | Service | Characteristic | Gives you |
