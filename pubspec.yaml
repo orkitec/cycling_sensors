@@ -3,8 +3,8 @@ description: >-
   Bluetooth LE cycling sensors in pure Dart: heart rate (with RR intervals),
   speed and cadence, power and battery level, parsed from the bytes any BLE
   plugin hands you.
-version: 0.1.1
-homepage: https://velorki.com
+version: 0.1.2
+homepage: https://velorki.com/blog/flutter-bluetooth-cycling-sensors
 repository: https://github.com/orkitec/cycling_sensors
 issue_tracker: https://github.com/orkitec/cycling_sensors/issues
 topics: [bluetooth, ble, cycling, heart-rate, power-meter]

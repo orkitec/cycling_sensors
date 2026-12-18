@@ -1,3 +1,8 @@
+## 0.1.2
+
+- The package's homepage is now the article on what the trackers handle,
+  which the README links too.
+
 ## 0.1.1
 
 - `fullBleUuid` and `shortBleUuid`: the 16-bit UUIDs the package exports to
