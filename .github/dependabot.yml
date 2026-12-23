@@ -1,9 +1,13 @@
 version: 2
+# A release has to be a week old before it is offered: long enough for a
+# hijacked or broken one to be noticed. Security updates skip the wait.
 updates:
   - package-ecosystem: pub
     directory: /
     schedule:
       interval: weekly
+    cooldown:
+      default-days: 7
     groups:
       dart:
         patterns: ["*"]
@@ -11,3 +15,5 @@ updates:
     directory: /
     schedule:
       interval: monthly
+    cooldown:
+      default-days: 7
